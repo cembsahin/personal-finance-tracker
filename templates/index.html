@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- Summary Cards -->
+<div class="summary">
+    <div class="card">
+        <h3>Income</h3>
+        <div class="amount income">${{ "%.2f"|format(income) }}</div>
+    </div>
+    <div class="card">
+        <h3>Expenses</h3>
+        <div class="amount expense">${{ "%.2f"|format(expenses) }}</div>
+    </div>
+    <div class="card">
+        <h3>Balance</h3>
+        <div class="amount balance">${{ "%.2f"|format(balance) }}</div>
+    </div>
+</div>
+
+<!-- Spending by Category Chart -->
+{% if category_spending %}
+<h2 class="section-title">Spending by Category</h2>
+<div class="chart-container">
+    <canvas id="categoryChart"></canvas>
+</div>
+{% endif %}
+
+<!-- Transactions Table -->
+<h2 class="section-title">Recent Transactions</h2>
+
+{% if transactions %}
+<table>
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Type</th>
+            <th>Amount</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for t in transactions %}
+        <tr>
+            <td>{{ t["date"] }}</td>
+            <td>{{ t["description"] }}</td>
+            <td>{{ t["category"] }}</td>
+            <td class="type-{{ t['type'] }}">{{ t["type"]|capitalize }}</td>
+            <td>${{ "%.2f"|format(t["amount"]) }}</td>
+            <td><a href="{{ url_for('delete_transaction', transaction_id=t['id']) }}" class="btn-delete" onclick="return confirm('Delete this transaction?')">Delete</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+    <p>No transactions yet.</p>
+    <a href="{{ url_for('add_transaction') }}" class="btn-add" style="background-color: #27ae60; color: white; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none;">+ Add your first transaction</a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if category_spending %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for c in category_spending %}'{{ c["category"] }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+            datasets: [{
+                data: [{% for c in category_spending %}{{ c["total"] }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                backgroundColor: [
+                    '#e74c3c', '#3498db', '#2ecc71', '#f39c12',
+                    '#9b59b6', '#1abc9c', '#e67e22', '#34495e',
+                    '#16a085', '#c0392b'
+                ],
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}
